@@ -7,8 +7,20 @@
   <title>Coordenadas de placa</title>
 </head>
 <body style="background:#f2f4ed;color:#19382d;font-family:sans-serif">
-  <p id="loading">Carregando a placa…</p>
+  <div id="loading" role="status" style="padding:1rem">
+    <p id="status">Carregando a placa…</p>
+    <a href="basico.html" style="color:inherit">Abrir calculadora básica</a>
+  </div>
   <script type="module">
+    const loading = document.querySelector('#loading');
+    window.offerBasicView = () => {
+      document.querySelector('#status')?.replaceChildren('A interface gráfica está demorando para abrir. Você pode usar a calculadora básica.');
+    };
+    const timeout = setTimeout(window.offerBasicView, 12000);
+    window.addEventListener('flutter-first-frame', () => {
+      clearTimeout(timeout);
+      loading.remove();
+    }, {once: true});
     try {
       const response = await fetch('placa.wasm');
       if (!response.ok) throw new Error('wasm');
@@ -16,9 +28,11 @@
       window.placaCoordinate = instance.exports.coordinate;
       const script = document.createElement('script');
       script.src = 'flutter_bootstrap.js';
+      script.onerror = window.offerBasicView;
       document.body.appendChild(script);
     } catch {
-      document.querySelector('#loading').textContent = 'Falha ao carregar o motor de cálculo. Recarregue a página.';
+      clearTimeout(timeout);
+      document.querySelector('#status').textContent = 'Falha ao carregar o motor de cálculo. Recarregue a página.';
     }
   </script>
 </body>

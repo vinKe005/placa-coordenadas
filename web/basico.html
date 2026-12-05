@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coordenadas de placa · Calculadora básica</title>
+<style>
+body{font:1rem/1.5 system-ui;color:#16372e;background:#f3f4ed;max-width:38rem;margin:auto;padding:1.5rem}
+fieldset{display:flex;flex-wrap:wrap;gap:1rem;border:1px solid #aebfb2;margin:1rem 0}
+input,button{font:inherit;padding:.4rem}input{width:5rem}output{display:block;font-weight:bold;margin:1rem 0}a{color:inherit}
+</style>
+<h1>Coordenadas de placa</h1>
+<p>Informe as posições medidas em milímetros. A e B calibram a placa. C confere o resultado.</p>
+<form id="points"></form>
+<output id="result" aria-live="polite">Preparando o cálculo…</output>
+<button type="reset" form="points">Restaurar exemplo</button>
+<p><a href="./">Voltar à placa interativa</a></p>
+<script type="module">
+const form = document.querySelector('#points');
+const result = document.querySelector('#result');
+for (const [name,x,y] of [['A',20,20],['B',80,20],['C',50,40]]) {
+  const field = document.createElement('fieldset');
+  field.innerHTML = '<legend>Ponto '+name+'</legend>';
+  for (const [axis,value] of [['X',x],['Y',y]]) {
+    const label = document.createElement('label');
+    label.textContent = axis+' ';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.defaultValue = value;
+    label.append(input);
+    field.append(label);
+  }
+  form.append(field);
+}
+try {
+  const response = await fetch('placa.wasm');
+  if (!response.ok) throw Error();
+  const {instance} = await WebAssembly.instantiate(await response.arrayBuffer());
+  const format = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function update() {
+    const values = [...form.querySelectorAll('input')].map(el=>el.valueAsNumber);
+    if (!values.every(Number.isFinite)) {
+      result.value = 'Preencha todas as coordenadas.';
+      return;
+    }
+    const [ax,ay,bx,by,cx,cy] = values;
+    const predicted = [0,1].map(axis=>instance.exports.coordinate(axis,ax,ay,bx,by,50,40));
+    const deviation = Math.hypot(predicted[0]-cx,predicted[1]-cy);
+    result.value = Number.isFinite(deviation)
+      ? 'Desvio '+format.format(deviation)+' mm · C previsto ('+predicted.map(n=>format.format(n)).join(' / ')+') mm'
+      : 'Separe os pontos A e B.';
+  }
+  form.addEventListener('input',update);
+  form.addEventListener('reset',()=>requestAnimationFrame(update));
+  update();
+} catch {
+  result.value = 'Não foi possível carregar o cálculo em WebAssembly. Recarregue a página em um navegador atualizado.';
+}
+</script>
+</html>
