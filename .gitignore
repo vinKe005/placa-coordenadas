@@ -1,0 +1,5 @@
+.dart_tool/
+build/
+core/target/
+web/placa.wasm
+.flutter-plugins-dependencies
