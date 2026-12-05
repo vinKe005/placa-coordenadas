@@ -33,3 +33,14 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --manifest-path core/Cargo.toml --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coordenadas-win64
+          path: |
+            core/target/release/placa.dll
+            desktop/Coordenadas.dpr
